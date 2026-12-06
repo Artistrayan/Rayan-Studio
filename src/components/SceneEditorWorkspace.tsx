@@ -1152,7 +1152,7 @@ export const SceneEditorWorkspace: React.FC<SceneEditorWorkspaceProps> = ({
       engineMode: mode,
       environment: {
         ...prev.environment,
-        gravity: mode === '3d' ? 24 : 980,
+        gravity: mode === '2d' ? 980 : 24,
       },
       updatedAt: Date.now(),
     }));
@@ -1177,6 +1177,20 @@ export const SceneEditorWorkspace: React.FC<SceneEditorWorkspaceProps> = ({
             >
               <Layers className="w-3.5 h-3.5" />
               2D
+            </button>
+            <button
+              type="button"
+              disabled={isPlaying}
+              onClick={() => switchEngineMode('2.5d')}
+              title="محیط سه‌بعدی با دوربین ثابت و نمای عمق‌دار"
+              className={`flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-semibold transition-colors whitespace-nowrap ${
+                project.engineMode === '2.5d'
+                  ? 'bg-slate-800 text-violet-400'
+                  : 'text-slate-400 hover:text-slate-200'
+              }`}
+            >
+              <Layers className="w-3.5 h-3.5" />
+              2.5D
             </button>
             <button
               type="button"
@@ -1309,36 +1323,6 @@ export const SceneEditorWorkspace: React.FC<SceneEditorWorkspaceProps> = ({
                 <Scaling className="w-3.5 h-3.5" />
                 <span>اندازه</span>
               </button>
-              <div className="flex items-center gap-1 rounded-lg border border-slate-700 bg-slate-950/70 p-1 ml-1" role="group" aria-label="حالت صحنه">
-                {([
-                  { mode: '2d' as const, label: '۲بعدی', Icon: Grid },
-                  { mode: '2.5d' as const, label: '۲٫۵بعدی', Icon: Layers },
-                  { mode: '3d' as const, label: '۳بعدی', Icon: Box },
-                ]).map(({ mode, label, Icon }) => (
-                  <button
-                    key={mode}
-                    type="button"
-                    onClick={() => onUpdateProject((prev) => ({
-                      ...prev,
-                      engineMode: mode,
-                      scenes: prev.scenes.map((scene) =>
-                        scene.id === prev.activeSceneId ? { ...scene, mode } : scene
-                      ),
-                      updatedAt: Date.now(),
-                    }))}
-                    aria-pressed={project.engineMode === mode}
-                    title={mode === '2.5d' ? 'فضای سه‌بعدی با دوربین ثابت و نمای عمق‌دار' : `تغییر صحنه به حالت ${label}`}
-                    className={`flex items-center gap-1 rounded-md px-2 py-1 text-[11px] font-semibold transition-colors whitespace-nowrap ${
-                      project.engineMode === mode
-                        ? 'bg-amber-500 text-slate-950 shadow'
-                        : 'text-slate-400 hover:bg-slate-800 hover:text-white'
-                    }`}
-                  >
-                    <Icon className="h-3.5 w-3.5" />
-                    <span>{label}</span>
-                  </button>
-                ))}
-              </div>
               {onOpenStudio3D && (
                 <button
                   type="button"
