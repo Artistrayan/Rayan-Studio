@@ -255,7 +255,7 @@ export const SceneEditorWorkspace: React.FC<SceneEditorWorkspaceProps> = ({
       ...JSON.parse(JSON.stringify(ent)),
       id: newId,
       name: `${ent.name} کپی`,
-      x: ent.x + (project.engineMode === '3d' ? 1.5 : 28),
+      x: ent.x + (project.engineMode !== '2d' ? 1.5 : 28),
       y: ent.y + (project.engineMode === '3d' ? 0 : 28),
       locked: false,
     };
@@ -285,6 +285,7 @@ export const SceneEditorWorkspace: React.FC<SceneEditorWorkspaceProps> = ({
     onUpdateProject((prev) => ({
       ...prev,
       activeSceneId: target.id,
+      engineMode: target.mode || prev.engineMode,
       environment: target.environment,
       camera: target.camera,
       tilemap: target.tilemap,
@@ -312,6 +313,7 @@ export const SceneEditorWorkspace: React.FC<SceneEditorWorkspaceProps> = ({
     const newScene: GameScene = {
       id: newId,
       name: `مرحله ${num}`,
+      mode: project.engineMode,
       environment: { ...activeScene.environment },
       camera: { ...activeScene.camera },
       tilemap: { tileSize: activeScene.tilemap?.tileSize || 40, tiles: {} },
@@ -323,6 +325,7 @@ export const SceneEditorWorkspace: React.FC<SceneEditorWorkspaceProps> = ({
       ...prev,
       scenes: [...prev.scenes, newScene],
       activeSceneId: newId,
+      engineMode: newScene.mode || prev.engineMode,
       environment: newScene.environment,
       camera: newScene.camera,
       tilemap: newScene.tilemap,
@@ -342,6 +345,7 @@ export const SceneEditorWorkspace: React.FC<SceneEditorWorkspaceProps> = ({
       ...prev,
       scenes: remaining,
       activeSceneId: next.id,
+      engineMode: next.mode || prev.engineMode,
       environment: next.environment,
       camera: next.camera,
       tilemap: next.tilemap,
@@ -367,6 +371,7 @@ export const SceneEditorWorkspace: React.FC<SceneEditorWorkspaceProps> = ({
       ...prev,
       scenes: [...prev.scenes, copy],
       activeSceneId: newId,
+      engineMode: copy.mode || prev.engineMode,
       environment: copy.environment,
       camera: copy.camera,
       tilemap: copy.tilemap,
@@ -517,7 +522,7 @@ export const SceneEditorWorkspace: React.FC<SceneEditorWorkspaceProps> = ({
       if (opts.clickable && !opts.scrollable) {
         const playerName =
           prev.entities.find((e) => e.role === 'player')?.name || 'بازیکن';
-        const jumpPower = prev.engineMode === '3d' ? 10 : 540;
+        const jumpPower = prev.engineMode !== '2d' ? 10 : 540;
         const clickRule = `کلیک روی ${newEnt.name}: ${playerName} پرش قدرت ${jumpPower} | افکت جرقه | صدا click`;
         nextRulesText = nextRulesText.trim() ? `${nextRulesText.trim()}\n${clickRule}` : clickRule;
       }
@@ -1304,6 +1309,36 @@ export const SceneEditorWorkspace: React.FC<SceneEditorWorkspaceProps> = ({
                 <Scaling className="w-3.5 h-3.5" />
                 <span>اندازه</span>
               </button>
+              <div className="flex items-center gap-1 rounded-lg border border-slate-700 bg-slate-950/70 p-1 ml-1" role="group" aria-label="حالت صحنه">
+                {([
+                  { mode: '2d' as const, label: '۲بعدی', Icon: Grid },
+                  { mode: '2.5d' as const, label: '۲٫۵بعدی', Icon: Layers },
+                  { mode: '3d' as const, label: '۳بعدی', Icon: Box },
+                ]).map(({ mode, label, Icon }) => (
+                  <button
+                    key={mode}
+                    type="button"
+                    onClick={() => onUpdateProject((prev) => ({
+                      ...prev,
+                      engineMode: mode,
+                      scenes: prev.scenes.map((scene) =>
+                        scene.id === prev.activeSceneId ? { ...scene, mode } : scene
+                      ),
+                      updatedAt: Date.now(),
+                    }))}
+                    aria-pressed={project.engineMode === mode}
+                    title={mode === '2.5d' ? 'فضای سه‌بعدی با دوربین ثابت و نمای عمق‌دار' : `تغییر صحنه به حالت ${label}`}
+                    className={`flex items-center gap-1 rounded-md px-2 py-1 text-[11px] font-semibold transition-colors whitespace-nowrap ${
+                      project.engineMode === mode
+                        ? 'bg-amber-500 text-slate-950 shadow'
+                        : 'text-slate-400 hover:bg-slate-800 hover:text-white'
+                    }`}
+                  >
+                    <Icon className="h-3.5 w-3.5" />
+                    <span>{label}</span>
+                  </button>
+                ))}
+              </div>
               {onOpenStudio3D && (
                 <button
                   type="button"
@@ -2040,7 +2075,7 @@ export const SceneEditorWorkspace: React.FC<SceneEditorWorkspaceProps> = ({
                 aspectRatio: `${project.screenConfig.width} / ${project.screenConfig.height}`,
               }}
             >
-              {project.engineMode === '3d' ? (
+              {project.engineMode !== '2d' ? (
                 <Engine3D
                   project={project}
                   isPlaying={isPlaying}
