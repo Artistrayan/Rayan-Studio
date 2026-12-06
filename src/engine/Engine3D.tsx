@@ -633,6 +633,8 @@ export const Engine3D: React.FC<Engine3DProps> = ({
     const orbit = new OrbitControls(camera, renderer.domElement);
     orbitCtrlRef.current = orbit;
     orbit.enableDamping = !isSoftwareGl;
+    // 2.5D keeps real 3D geometry and depth while locking camera rotation to an isometric-like view.
+    orbit.enableRotate = projectRef.current.engineMode !== '2.5d';
     orbit.dampingFactor = 0.06;
     orbit.maxPolarAngle = Math.PI / 2 - 0.04;
     orbit.minDistance = 3;
