@@ -1,4 +1,4 @@
-export type EngineMode = '2d' | '3d';
+export type EngineMode = '2d' | '2.5d' | '3d';
 
 export type ScreenPreset =
   | 'web'
@@ -383,6 +383,8 @@ export interface TilemapConfig {
 
 export interface GameScene {
   id: string;
+  /** Rendering mode belongs to each scene; 2.5D uses the 3D world with a constrained camera. */
+  mode?: EngineMode;
   name: string;
   environment: EnvironmentConfig;
   camera: CameraConfig;
