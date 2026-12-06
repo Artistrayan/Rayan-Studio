@@ -42,6 +42,7 @@ function synchronizeActiveScene(proj: RayanProject): RayanProject {
     sc.id === proj.activeSceneId
       ? {
           ...sc,
+          mode: proj.engineMode,
           environment: proj.environment,
           camera: proj.camera,
           tilemap: proj.tilemap,
