@@ -1187,9 +1187,11 @@ export const Studio3DView: React.FC<Studio3DViewProps> = ({
 
         sceneAssetCacheRef.current.set(asset.id, asset);
         const nodeId = `node_asset_${Date.now()}_${Math.random().toString(36).slice(2, 5)}`;
-        const [spawnX, spawnY, spawnZ] = getNextImportedModelPosition(
-          [...nodesRef.current, ...newNodes],
-        );
+        // Images are visual planes, not 3D model origins. Place each new image
+        // close to the scene origin so it is immediately inside the editor view.
+        const [spawnX, spawnY, spawnZ] = asset.kind === 'image'
+          ? [0, 0, newNodes.filter((node) => node.assetKind === 'image').length * 0.08] as [number, number, number]
+          : getNextImportedModelPosition([...nodesRef.current, ...newNodes]);
 
         await linkAssetToScene(asset.id, project.activeSceneId, nodeId).catch(() => {});
         const linkedAsset: RayanAsset = {
@@ -1736,13 +1738,19 @@ export const Studio3DView: React.FC<Studio3DViewProps> = ({
                 createdAt: 0,
                 storedInIdb: true,
               };
-            if (node.assetKind && asset.kind !== node.assetKind) {
-              throw new Error(`نوع فایل «${node.name}» با اطلاعات دارایی همخوانی ندارد.`);
-            }
             try {
-              obj = asset.kind === 'image'
-                ? await buildImageAssetPlane(asset)
-                : await loadCustom3DAsset(asset, node.color);
+              if (node.assetKind && asset.kind !== node.assetKind) {
+                throw new Error(`نوع فایل «${node.name}» با اطلاعات دارایی همخوانی ندارد.`);
+              }
+              if (asset.kind === 'image') {
+                obj = await buildImageAssetPlane(asset);
+                obj.userData.sourceAssetId = asset.id;
+                obj.userData.sourceAssetFormat = asset.format;
+              } else if (asset.kind === 'model3d') {
+                obj = await loadCustom3DAsset(asset, node.color);
+              } else {
+                throw new Error(`نوع فایل «${node.name}» برای نمایش در صحنهٔ سه‌بعدی قابل استفاده نیست.`);
+              }
             } catch (err) {
               setImportError(
                 `خطا در نمایش فایل «${node.name}»: ${err instanceof Error ? err.message : 'فایل نامعتبر یا غیرقابل‌خواندن است'}`
