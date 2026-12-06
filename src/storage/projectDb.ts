@@ -871,6 +871,11 @@ export function normalizeProject(raw: RayanProject): RayanProject {
     ];
   }
 
+  scenes = scenes.map((scene) => ({
+    ...scene,
+    mode: scene.mode || raw.engineMode || '2d',
+  }));
+
   const activeSceneId =
     raw.activeSceneId && scenes.some((s) => s.id === raw.activeSceneId)
       ? raw.activeSceneId
