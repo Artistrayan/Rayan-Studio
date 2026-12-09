@@ -34,6 +34,7 @@ export const ExportView: React.FC<ExportViewProps> = ({ project }) => {
   const [busyKey, setBusyKey] = useState<string | null>(null);
   const [lastDone, setLastDone] = useState<string | null>(null);
   const [capabilities, setCapabilities] = useState<ExportCapabilities | null>(null);
+  const supportsStandaloneRuntime = project.engineMode === '2d';
 
   useEffect(() => {
     let active = true;
@@ -64,12 +65,12 @@ export const ExportView: React.FC<ExportViewProps> = ({ project }) => {
       <div className="rounded-xl border border-slate-800 bg-[#131822] p-6 space-y-3">
         <h2 className="text-xl font-bold text-slate-100">خروجی و انتشار پروژه «{project.name}»</h2>
         <p className="text-sm text-slate-400">
-          تمامی خروجی‌های وب (HTML و PWA) کاملاً آفلاین و آماده اجرای مستقیم هستند. خروجی‌های اندروید و ویندوز به‌صورت سورس‌کد قابل کامپایل (Capacitor + GitHub Actions CI و Electron Builder) تولید می‌شوند.
+          خروجی اجرایی فعلی از موتور مستقل Canvas استفاده می‌کند و فقط پروژه‌های دوبعدی را با رفتار قابل پشتیبانی بسته‌بندی می‌کند. خروجی اندروید و ویندوز نیز بسته سورس قابل کامپایل است، نه فایل نصب‌شدنی آماده.
         </p>
         <div className="pt-1 flex flex-wrap items-center gap-3 text-xs text-slate-400 tabular-nums">
           <span>ابعاد خروجی: {project.screenConfig.width} × {project.screenConfig.height}</span>
           <span aria-hidden="true">·</span>
-          <span>موتور: {project.engineMode === '3d' ? 'سه‌بعدی' : 'دو‌بعدی'}</span>
+          <span>موتور: {project.engineMode === '3d' ? 'سه‌بعدی' : project.engineMode === '2.5d' ? 'دو‌ونیم‌بعدی' : 'دو‌بعدی'}</span>
           <span aria-hidden="true">·</span>
           <span>{project.entities.length} آبجکت صحنه</span>
           <span aria-hidden="true">·</span>
@@ -95,6 +96,12 @@ export const ExportView: React.FC<ExportViewProps> = ({ project }) => {
         )}
       </div>
 
+      {!supportsStandaloneRuntime && (
+        <div role="alert" className="rounded-lg border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-sm text-amber-200 leading-7">
+          خروجی اجرایی مستقل برای حالت {project.engineMode === '3d' ? 'سه‌بعدی' : 'دو‌ونیم‌بعدی'} هنوز موتور رندر صحنه اصلی را بازسازی نمی‌کند. برای جلوگیری از تحویل بازی ناقص، خروجی HTML، PWA، اندروید و ویندوز تا زمان یکپارچه‌سازی موتور اجرا غیرفعال است. خروجی پشتیبان پروژه و فایل منبع همچنان در دسترس است.
+        </div>
+      )}
+
       {lastDone && (
         <div className="rounded-lg border border-emerald-500/40 bg-emerald-500/10 px-4 py-3 text-sm text-emerald-300 flex items-center gap-2">
           <CheckCircle2 className="w-4 h-4 shrink-0" />
@@ -118,7 +125,7 @@ export const ExportView: React.FC<ExportViewProps> = ({ project }) => {
           </div>
           <button
             type="button"
-            disabled={busyKey !== null}
+            disabled={busyKey !== null || !supportsStandaloneRuntime}
             onClick={() => runExport('android', 'پروژه سورس اندروید (Capacitor ZIP)', () => exportAndroidProjectZip(project))}
             className="flex items-center justify-center gap-2 py-2.5 px-4 rounded-lg bg-emerald-500 text-slate-950 text-xs font-bold hover:bg-emerald-400 transition-colors cursor-pointer"
           >
@@ -159,7 +166,7 @@ export const ExportView: React.FC<ExportViewProps> = ({ project }) => {
               <h3 className="text-base font-bold text-slate-100">خروجی وب تک‌فایل (اجرای مستقیم و آفلاین)</h3>
             </div>
             <p className="text-xs text-slate-400 leading-relaxed">
-              یک فایل HTML کاملاً مستقل و آماده اجرا بدون نیاز به کامپایل یا سرور که تمام دارایی‌ها و منطق بازی را درون خود دارد.
+              یک فایل مستقل برای پروژه دوبعدی؛ دارایی‌های قابل بسته‌بندی و منطق پشتیبانی‌شده درون فایل قرار می‌گیرند.
             </p>
           </div>
           <div className="flex items-center gap-2">
