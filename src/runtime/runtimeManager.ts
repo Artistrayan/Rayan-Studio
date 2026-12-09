@@ -7,7 +7,6 @@
  * Uses Node.js `node:vm` isolated contexts in server/Vitest environments without Web Workers (zero `new Function` fallback).
  */
 
-import * as ts from 'typescript';
 import { permissionManager } from '../security/permissionManager';
 import type { CodeFileLanguage } from '../types/studio';
 
@@ -37,41 +36,13 @@ export interface ExecutionResult {
   };
 }
 
-function prepareExecutableSource(language: CodeFileLanguage, source: string): string {
-  if (language !== 'typescript') return source;
-
-  const result = ts.transpileModule(source, {
-    fileName: 'rayan-user-script.ts',
-    reportDiagnostics: true,
-    compilerOptions: {
-      target: ts.ScriptTarget.ES2022,
-      module: ts.ModuleKind.None,
-      strict: true,
-      removeComments: false,
-      sourceMap: false,
-      inlineSourceMap: false,
-    },
-  });
-  const errors = (result.diagnostics || []).filter(
-    (diagnostic) => diagnostic.category === ts.DiagnosticCategory.Error
-  );
-
-  if (errors.length > 0) {
-    const message = ts.formatDiagnostics(errors, {
-      getCurrentDirectory: () => '/',
-      getCanonicalFileName: (fileName) => fileName,
-      getNewLine: () => '\n',
-    });
-    throw new Error(`خطای تبدیل TypeScript به JavaScript:\n${message}`);
-  }
-
-  return result.outputText;
-}
-
 class RuntimeManager {
   private activeWorkers: Map<string, Worker> = new Map();
   private defaultTimeoutMs = 5000;
 
+  /**
+   * Spawns a dedicated Web Worker based on language.
+   */
   private createWorker(language: CodeFileLanguage): Worker {
     if (typeof Worker === 'undefined') {
       throw new Error('محیط اجرای فعلی از Web Worker پشتیبانی نمی‌کند.');
@@ -98,11 +69,12 @@ class RuntimeManager {
     throw new Error(`زبان «${language}» برای اجرا در ورکر پشتیبانی نمی‌شود.`);
   }
 
+  /**
+   * Queries the real runtime version for a language.
+   */
   public async getRuntimeVersion(language: CodeFileLanguage): Promise<string> {
     if (language === 'javascript' || language === 'typescript') {
-      return language === 'typescript'
-        ? 'TypeScript → JavaScript ES2022 (V8 / Isolated Worker)'
-        : 'JavaScript ES2022 (V8 / Isolated Worker)';
+      return 'JavaScript ES2022 (V8 / Isolated Worker)';
     }
 
     if (typeof Worker === 'undefined') {
@@ -144,6 +116,9 @@ class RuntimeManager {
     }
   }
 
+  /**
+   * Executes code in an isolated environment after verifying permissions.
+   */
   public async executeCode(
     language: CodeFileLanguage,
     code: string,
@@ -154,6 +129,7 @@ class RuntimeManager {
     const logs: string[] = [];
     const timeoutMs = options.timeoutMs ?? this.defaultTimeoutMs;
 
+    // 1. Verify user permission (never auto-granted without consent)
     const hasPerm = await permissionManager.requestPermission(
       'script:execute',
       `اجرای اسکریپت به زبان ${language}`
@@ -169,6 +145,7 @@ class RuntimeManager {
       };
     }
 
+    // 2. Fast check for empty code
     if (!code || !code.trim()) {
       return {
         executionId,
@@ -179,26 +156,12 @@ class RuntimeManager {
       };
     }
 
-    let executableCode: string;
-    try {
-      executableCode = prepareExecutableSource(language, code);
-    } catch (err) {
-      const message = err instanceof Error ? err.message : String(err);
-      options.onOutput?.('error', message);
-      return {
-        executionId,
-        language,
-        ok: false,
-        logs: [message],
-        error: message,
-        durationMs: performance.now() - startTime,
-      };
-    }
-
+    // 3. Isolated Node VM / Wasm runner when running in Node/Vitest headless tests without Web Worker
     if (typeof Worker === 'undefined') {
-      return this.executeInNodeSandbox(executionId, language, executableCode, options);
+      return this.executeInNodeSandbox(executionId, language, code, options);
     }
 
+    // 4. Dedicated Web Worker execution with hard timeout
     let worker: Worker;
     try {
       worker = this.createWorker(language);
@@ -280,12 +243,15 @@ class RuntimeManager {
       worker.postMessage({
         type: 'EXECUTE',
         executionId,
-        code: executableCode,
+        code,
         context: options.context,
       });
     });
   }
 
+  /**
+   * Cancels a currently running execution by executionId.
+   */
   public cancelExecution(executionId: string): boolean {
     const worker = this.activeWorkers.get(executionId);
     if (worker) {
@@ -296,6 +262,10 @@ class RuntimeManager {
     return false;
   }
 
+  /**
+   * Isolated execution for Node.js/Vitest environments using `node:vm` (with real timeout & context isolation)
+   * and real Wasmoon engine for Lua—never using main-thread `new Function()`.
+   */
   private async executeInNodeSandbox(
     executionId: string,
     language: CodeFileLanguage,
@@ -370,7 +340,7 @@ class RuntimeManager {
           executionId,
           language,
           ok: true,
-          version: language === 'typescript' ? 'TypeScript → JavaScript (Node VM)' : 'Node VM Isolated Context',
+          version: 'Node VM Isolated Context',
           logs,
           finalState: workingContext,
           durationMs: performance.now() - startTime,
