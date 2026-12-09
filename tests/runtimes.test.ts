@@ -34,6 +34,30 @@ describe('Multi-Language Runtime Manager (P0)', () => {
     expect(result.durationMs).toBeGreaterThanOrEqual(0);
   });
 
+  it('transpiles and executes typed TypeScript source before running it', async () => {
+    const code = `
+      interface PlayerStats { score: number; }
+      const bonus: number = 25;
+      function onStart(api: any): void {
+        const stats: PlayerStats = { score: bonus };
+        api.addScore(stats.score);
+      }
+    `;
+    const result = await runtimeManager.executeCode('typescript', code, {
+      context: { score: 5, health: 100, vars: {} },
+    });
+
+    expect(result.ok).toBe(true);
+    expect(result.finalState?.score).toBe(30);
+    expect(result.version).toContain('TypeScript');
+  });
+
+  it('reports TypeScript syntax diagnostics before execution', async () => {
+    const result = await runtimeManager.executeCode('typescript', 'const value: = 3;');
+    expect(result.ok).toBe(false);
+    expect(result.error).toContain('TypeScript');
+  });
+
   it('reports syntax errors with details and stack trace', async () => {
     const brokenCode = `function invalid( {`;
     const result = await runtimeManager.executeCode('javascript', brokenCode);
