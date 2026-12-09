@@ -363,7 +363,7 @@ class RuntimeManager {
           }
         );
 
-        const wrapped = `"use strict";\\n${code}\\nif (typeof onStart === "function") onStart(api);\\nif (typeof onUpdate === "function") onUpdate(api, 0.016);`;
+        const wrapped = `"use strict";\n${code}\nif (typeof onStart === "function") onStart(api);\nif (typeof onUpdate === "function") onUpdate(api, 0.016);`;
         vm.runInContext(wrapped, vmContext, { timeout: timeoutMs, filename: 'user-script.js' });
 
         return {
@@ -394,7 +394,7 @@ class RuntimeManager {
         const lua = await factory.createEngine();
         try {
           lua.global.set('print', (...args: unknown[]) => {
-            logs.push(args.map((a) => String(a)).join('\\t'));
+            logs.push(args.map((a) => String(a)).join('\t'));
           });
           lua.global.set('api', {
             get score() {
